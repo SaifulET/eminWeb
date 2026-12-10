@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://odaboo.ch"),
-  title: "Odaboo | Find Expert Services For Any Need",
-  description: "Connect with trusted professionals for your home, business, and personal needs. Book appointments, manage payments, and get things done.",
+  title: "Odaboo | Entdecken Sie Experten-Services Für Jeden Bedarf",
+  description: "Finden Sie geprüfte und zertifizierte Fachkräfte direkt in Ihrer Nachbarschaft. Buchen Sie mit Vertrauen, zahlen Sie sicher und lassen Sie Ihre Aufträge problemlos von Fachkräften zu einem fairen Preis erledigen.",
   icons: {
     icon: [
       { url: "/Logo.png", href: "/Logo.png" },

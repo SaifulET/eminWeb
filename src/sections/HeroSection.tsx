@@ -156,11 +156,7 @@ export const HeroSection = () => {
 
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-bold tracking-wide shadow-xs">
             <ShieldCheck className="w-4 h-4 text-primary" />
-            <span>
-              {isDe
-                ? "Dienstleistungsplattform · Private Dienstleistungen aus der Region"
-                : "Service Platform · Private Regional Services"}
-            </span>
+            <span>{t.hero.badge}</span>
           </div>
         </div>
 
@@ -171,21 +167,11 @@ export const HeroSection = () => {
             transition={{ duration: 0.7 }}
             className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-5 tracking-tight leading-[1.12]"
           >
-            {isDe ? (
-              <>
-                Entdecken Sie Dienstleistungen und{" "}
-                <span className="text-primary relative inline-block">
-                  Aufträge für Ihre Bedürfnisse
-                </span>
-              </>
-            ) : (
-              <>
-                Discover Services and{" "}
-                <span className="text-primary relative inline-block">
-                  Jobs for Your Needs
-                </span>
-              </>
-            )}
+            {t.hero.titlePart1}
+            <br />
+            <span className="text-primary relative inline-block border-b-4 border-primary/30 pb-1">
+              {t.hero.titlePart2}
+            </span>
           </motion.h1>
 
           <motion.p

@@ -28,6 +28,7 @@ export interface TranslationSchema {
     about: string;
     subscription: string;
     feed: string;
+    feedbackFaq: string;
     searchPlaceholder: string;
     login: string;
     signUp: string;
@@ -672,7 +673,8 @@ export const translations: Record<Language, TranslationSchema> = {
       services: "Services",
       about: "About",
       subscription: "Subscription",
-      feed: "Jobs",
+      feed: "Emergency",
+      feedbackFaq: "Improvement, Rating & FAQ",
       searchPlaceholder: "Search for services...",
       login: "Log in",
       signUp: "Sign Up",
@@ -1119,7 +1121,7 @@ export const translations: Record<Language, TranslationSchema> = {
       services: "Services",
       aboutUs: "About Us",
       subscription: "Subscription",
-      feed: "Feed",
+      feed: "Emergency",
       marketplace: "Marketplace",
       helpCenter: "Help Center",
       faqs: "FAQs",
@@ -1325,7 +1327,8 @@ export const translations: Record<Language, TranslationSchema> = {
       services: "Dienstleistungen",
       about: "Über uns",
       subscription: "Abonnement",
-      feed: "Aufträge",
+      feed: "Notfall",
+      feedbackFaq: "Verbesserung, Bewertung & FAQ",
       searchPlaceholder: "Nach Dienstleistungen suchen...",
       login: "Anmelden",
       signUp: "Registrieren",
@@ -1772,7 +1775,7 @@ export const translations: Record<Language, TranslationSchema> = {
       services: "Dienstleistungen",
       aboutUs: "Über uns",
       subscription: "Abonnement",
-      feed: "Feed",
+      feed: "Notfall",
       marketplace: "Marktplatz",
       helpCenter: "Hilfecenter",
       faqs: "Häufige Fragen",

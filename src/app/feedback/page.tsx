@@ -1,16 +1,25 @@
 "use client";
 
-import React, { FormEvent, useState } from "react";
-import { CheckCircle2, HelpCircle, Lightbulb, Loader2, Send, Star } from "lucide-react";
+import React, { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, ChevronDown, HelpCircle, Lightbulb, Loader2, Send, Star } from "lucide-react";
 import { Container } from "@/components/Container";
 import { useTranslation } from "@/context/LanguageContext";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, type ApiPage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Kind = "IMPROVEMENT" | "RATING" | "FAQ";
 
+type BackendFaqItem = {
+  _id: string;
+  question?: string;
+  answer?: string;
+  category?: string;
+  active?: boolean;
+};
+
 export default function FeedbackPage() {
-  const { language } = useTranslation();
+  const { language, t } = useTranslation();
   const isDe = language === "DE";
   const [kind, setKind] = useState<Kind>("IMPROVEMENT");
   const [rating, setRating] = useState(0);
@@ -19,25 +28,45 @@ export default function FeedbackPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [remoteFaqs, setRemoteFaqs] = useState<Array<{ question: string; answer: string }>>([]);
+
+  useEffect(() => {
+    apiRequest<ApiPage<BackendFaqItem>>("/faqs?page=1&limit=30")
+      .then((data) => {
+        const activeItems = (data.items ?? [])
+          .filter((item) => item.active !== false && item.question && item.answer)
+          .map((item) => ({
+            question: String(item.question),
+            answer: String(item.answer).replace(/<[^>]*>/g, ""),
+          }));
+        if (activeItems.length > 0) {
+          setRemoteFaqs(activeItems);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const faqItems = remoteFaqs.length > 0 ? remoteFaqs : t.faqPage.items;
 
   const kinds: Array<{ id: Kind; label: string; icon: typeof Lightbulb; subject: string; category: string }> = [
     {
       id: "IMPROVEMENT",
-      label: isDe ? "Verbesserungsvorschlag" : "Improvement idea",
+      label: isDe ? "Verbesserung" : "Improvement",
       icon: Lightbulb,
       subject: isDe ? "Webseite verbessern" : "Website improvement",
       category: "WEBSITE_IMPROVEMENT",
     },
     {
       id: "RATING",
-      label: isDe ? "Webseite bewerten" : "Rate the website",
+      label: isDe ? "Bewertung" : "Rating",
       icon: Star,
       subject: isDe ? "Bewertung der Webseite" : "Website rating",
       category: "WEBSITE_RATING",
     },
     {
       id: "FAQ",
-      label: isDe ? "FAQ-Frage" : "FAQ question",
+      label: "FAQ",
       icon: HelpCircle,
       subject: isDe ? "Frage für die FAQ" : "FAQ question",
       category: "FAQ",
@@ -82,15 +111,19 @@ export default function FeedbackPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pt-28 pb-20">
-      <Container className="max-w-2xl">
+      <Container className="max-w-3xl">
         <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-bold mb-4">
+            <Lightbulb className="w-4 h-4" />
+            <span>{isDe ? "Webseite & Hilfe" : "Website & Help"}</span>
+          </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mb-3">
-            {isDe ? "Webseite verbessern & bewerten" : "Improve & rate the website"}
+            {isDe ? "Verbesserung, Bewertung & FAQ" : "Improvement, Rating & FAQ"}
           </h1>
           <p className="text-sm sm:text-base text-slate-600">
             {isDe
-              ? "Ihr Feedback gehört nicht in den Feed – senden Sie es hier direkt an unser Team."
-              : "Feedback does not belong in the feed – send it straight to our team here."}
+              ? "Teilen Sie Verbesserungsvorschläge, bewerten Sie die Webseite oder finden Sie Antworten in unseren FAQ."
+              : "Share improvement ideas, rate the website, or browse answers in our FAQ."}
           </p>
         </div>
 
@@ -120,6 +153,48 @@ export default function FeedbackPage() {
               );
             })}
           </div>
+
+          {kind === "FAQ" && (
+            <div className="mb-8 space-y-3">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="text-base font-black text-slate-900">
+                  {isDe ? "Häufig gestellte Fragen (FAQ)" : "Frequently Asked Questions (FAQ)"}
+                </h2>
+                <Link
+                  href="/faq"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                >
+                  <span>{isDe ? "Alle FAQ anzeigen" : "View all FAQ"}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+              {faqItems.slice(0, 6).map((faq, idx) => {
+                const isOpen = openFaqIndex === idx;
+                return (
+                  <div key={faq.question} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-bold text-slate-900 cursor-pointer"
+                    >
+                      <span>{faq.question}</span>
+                      <ChevronDown className={cn("w-4 h-4 text-slate-400 shrink-0 transition-transform", isOpen && "rotate-180")} />
+                    </button>
+                    {isOpen && (
+                      <div className="px-4 pb-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-2">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <div className="pt-4 border-t border-slate-100">
+                <p className="text-xs font-bold text-slate-700 mb-1">
+                  {isDe ? "Ihre Frage ist nicht dabei? Senden Sie uns Ihre FAQ-Frage:" : "Question not listed? Send us your FAQ question:"}
+                </p>
+              </div>
+            </div>
+          )}
 
           {sent ? (
             <div className="flex flex-col items-center text-center py-8 gap-3">
