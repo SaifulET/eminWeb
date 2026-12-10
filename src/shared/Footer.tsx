@@ -149,7 +149,7 @@ export const Footer = () => {
     [t.footer.support]: [
       { name: t.footer.helpCenter, href: "/help" },
       { name: t.footer.faqs, href: "/faq" },
-      { name: isDe ? "Webseite verbessern & bewerten" : "Improve & rate website", href: "/feedback" },
+      { name: t.nav.feedbackFaq, href: "/feedback" },
       { name: t.footer.termsOfService, href: "/terms" },
       { name: t.footer.privacyPolicy, href: "/privacy" },
     ],

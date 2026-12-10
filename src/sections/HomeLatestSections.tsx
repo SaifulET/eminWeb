@@ -69,27 +69,28 @@ export const HomeLatestSections = () => {
     });
   }, []);
 
-  const visiblePosts = posts.slice(0, showMoreJobs ? 6 : 3);
+  const emergencyPosts = posts.filter((post) => Boolean(post.isEmergency || post.postType === "EMERGENCY"));
+  const visiblePosts = emergencyPosts.slice(0, showMoreJobs ? 6 : 3);
   const visibleServices = services.slice(0, showMoreServices ? 6 : 3);
   const visibleProducts = products.slice(0, showMoreProducts ? 6 : 3);
 
   return (
     <div className="bg-white divide-y divide-slate-100">
-      {/* 1. Neuste Aufträge */}
+      {/* 1. Notfall Kategorie */}
       <section className="py-16">
         <Container>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-primary mb-2">
-                <FileText className="w-3.5 h-3.5" />
-                {isDe ? "Community & Notfälle" : "Community & Emergencies"}
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-red-600 mb-2">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                {isDe ? "Notfall-Kategorie" : "Emergency Category"}
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                {isDe ? "Neuste Aufträge" : "Latest Jobs & Requests"}
+                {isDe ? "Notfall" : "Emergency"}
               </h2>
             </div>
             <div className="flex items-center gap-3">
-              {posts.length > 3 && (
+              {emergencyPosts.length > 3 && (
                 <button
                   type="button"
                   onClick={() => setShowMoreJobs((v) => !v)}
@@ -100,9 +101,9 @@ export const HomeLatestSections = () => {
               )}
               <Link
                 href="/feed"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700"
               >
-                <span>{isDe ? "Zur Aufträge-Rubrik" : "Go to Jobs Feed"}</span>
+                <span>{isDe ? "Zur Notfall-Kategorie" : "Go to Emergency"}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -110,7 +111,7 @@ export const HomeLatestSections = () => {
 
           {visiblePosts.length === 0 ? (
             <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-8 text-center text-sm text-slate-500">
-              {isDe ? "Noch keine aktuellen Aufträge vorhanden." : "No recent job posts yet."}
+              {isDe ? "Derzeit sind keine aktiven Notfälle gemeldet." : "No active emergencies reported yet."}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

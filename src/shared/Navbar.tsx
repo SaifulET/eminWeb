@@ -29,6 +29,7 @@ import { Container } from "@/components/Container";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { cn, isStoredUpload } from "@/lib/utils";
 import { useTranslation } from "@/context/LanguageContext";
+import { getPrimaryNavLinks } from "@/data/navigation";
 import { useAuthStore } from "@/store/auth-store";
 
 const subscribeToHydration = () => () => {};
@@ -61,15 +62,8 @@ export const Navbar = () => {
     .toUpperCase() || "U";
   const isLoggedIn = isHydrated && Boolean(token);
 
-  // Universal clean public navigation links
-  const navLinks = [
-    { name: t.nav.home, href: "/" },
-    { name: t.nav.feed, href: "/feed", isFeed: true },
-    { name: t.nav.services, href: "/services" },
-    { name: t.nav.marketplace, href: "/marketplace" },
-    { name: t.nav.subscription, href: "/subscription" },
-    { name: t.nav.about, href: "/about" },
-  ];
+  // Centralized navigation links (consistent across desktop & mobile)
+  const navLinks = getPrimaryNavLinks(t);
 
   /** One account → customer + provider + seller surfaces. */
   const menuSections = [
@@ -186,21 +180,25 @@ export const Navbar = () => {
 
           {/* ── Center: Centered Navigation Links ── */}
           <div className="hidden lg:flex items-center justify-center flex-1 mx-2 xl:mx-6" suppressHydrationWarning>
-            <div className="flex items-center gap-1 xl:gap-2">
+            <div className="flex items-center gap-0.5 xl:gap-1.5">
               {navLinks.map((link) => {
                 const isActive =
                   pathname === link.href ||
                   (link.href !== "/" && pathname?.startsWith(link.href));
                 return (
                   <Link
-                    key={link.href}
+                    key={link.id}
                     href={link.href}
                     suppressHydrationWarning
                     className={cn(
-                      "px-3.5 py-1.5 xl:px-4 xl:py-2 rounded-full text-[13.5px] xl:text-[14.5px] font-bold transition-all whitespace-nowrap tracking-tight",
+                      "px-2.5 py-1.5 xl:px-3 xl:py-2 rounded-full text-[12.5px] xl:text-[13.5px] font-bold transition-all whitespace-nowrap tracking-tight",
                       isActive
-                        ? "text-primary font-black bg-primary/10"
-                        : "text-slate-700 hover:text-slate-900 hover:bg-slate-100/60",
+                        ? link.isEmergency
+                          ? "text-red-600 font-black bg-red-50"
+                          : "text-primary font-black bg-primary/10"
+                        : link.isEmergency
+                          ? "text-red-600 hover:text-red-700 hover:bg-red-50/70"
+                          : "text-slate-700 hover:text-slate-900 hover:bg-slate-100/60",
                     )}
                   >
                     {link.name}
@@ -232,7 +230,7 @@ export const Navbar = () => {
                     transition={{ duration: 0.2 }}
                     className="absolute right-0 mt-2 w-32 bg-white rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.1)] border border-slate-100 py-2 z-50 overflow-hidden"
                   >
-                    {(["EN", "DE"] as const).map((lang) => (
+                    {(["DE", "EN"] as const).map((lang) => (
                       <button
                         key={lang}
                         onClick={() => {
@@ -458,7 +456,7 @@ export const Navbar = () => {
                         {t.nav.language}
                       </p>
                       <div className="flex gap-2">
-                        {(["EN", "DE"] as const).map((lang) => (
+                        {(["DE", "EN"] as const).map((lang) => (
                           <button
                             key={lang}
                             type="button"

@@ -5,10 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send,
-  Heart,
-  MessageCircle,
   Share2,
-  Rss,
   AlertTriangle,
   Clock,
   MapPin,
@@ -170,15 +167,12 @@ export default function FeedPage() {
   const isDe = language === "DE";
   const [title, setTitle] = useState("");
   const [newPost, setNewPost] = useState("");
-  const [postType, setPostType] = useState<Exclude<PostKind, "EMERGENCY">>("EXPERIENCE");
-  const [isEmergency, setIsEmergency] = useState(false);
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
-  const [filterType, setFilterType] = useState<"ALL" | PostKind>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "OPEN" | "IN_PROGRESS">("ALL");
 
   const [posts, setPosts] = useState<FeedPostView[]>([]);
   const [isPosting, setIsPosting] = useState(false);
-  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
   const [feedError, setFeedError] = useState("");
 
@@ -204,14 +198,14 @@ export default function FeedPage() {
   }, [language]);
 
   const contactErrorMessage = isDe
-    ? "E-Mail-Adressen, Telefonnummern und Links sind im Feed gesperrt."
-    : "Emails, phone numbers, and links are blocked in the feed.";
+    ? "E-Mail-Adressen, Telefonnummern und Links sind in Notfall-Meldungen gesperrt."
+    : "Emails, phone numbers, and links are blocked in emergency reports.";
 
   const handleCreatePost = async () => {
     if (!title.trim() && !newPost.trim()) return;
     setFeedError("");
     if (!isSignedIn) {
-      setFeedError(isDe ? "Bitte melden Sie sich an, um zu posten." : "Please sign in to publish a post.");
+      setFeedError(isDe ? "Bitte melden Sie sich an, um einen Notfall zu melden." : "Please sign in to report an emergency.");
       return;
     }
     if (hasBlockedContact(`${title} ${newPost}`)) {
@@ -226,8 +220,8 @@ export default function FeedPage() {
           payload: {
             title: title.trim() || newPost.trim().slice(0, 80),
             description: newPost.trim(),
-            postType: isEmergency ? "EMERGENCY" : postType,
-            isEmergency,
+            postType: "EMERGENCY",
+            isEmergency: true,
             category: category || undefined,
             location: location.trim() || undefined,
             authorRole: role,
@@ -237,46 +231,12 @@ export default function FeedPage() {
       setPosts((prev) => [mapFeedPost(saved, language), ...prev]);
       setTitle("");
       setNewPost("");
-      setIsEmergency(false);
+      setCategory("");
       setLocation("");
     } catch (error) {
-      setFeedError(error instanceof Error ? error.message : isDe ? "Beitrag fehlgeschlagen." : "Could not publish post.");
+      setFeedError(error instanceof Error ? error.message : isDe ? "Notfall-Meldung fehlgeschlagen." : "Could not publish emergency report.");
     } finally {
       setIsPosting(false);
-    }
-  };
-
-  const handleToggleLike = async (postId: string) => {
-    if (!isSignedIn) {
-      setFeedError(isDe ? "Bitte melden Sie sich an, um zu liken." : "Please sign in to like posts.");
-      return;
-    }
-    try {
-      const updated = await apiRequest<FeedPostApiItem>(`/feed-posts/${postId}/reactions`, { method: "POST" });
-      setPosts((prev) => prev.map((p) => (p.id === postId ? mapFeedPost(updated, language) : p)));
-    } catch {}
-  };
-
-  const handleAddComment = async (postId: string) => {
-    const text = (commentDrafts[postId] || "").trim();
-    if (!text) return;
-    if (!isSignedIn) {
-      setFeedError(isDe ? "Bitte melden Sie sich an, um zu kommentieren." : "Please sign in to comment.");
-      return;
-    }
-    if (hasBlockedContact(text)) {
-      setFeedError(contactErrorMessage);
-      return;
-    }
-    try {
-      const updated = await apiRequest<FeedPostApiItem>(`/feed-posts/${postId}/comments`, {
-        method: "POST",
-        body: JSON.stringify({ payload: { text, authorRole: role } }),
-      });
-      setPosts((prev) => prev.map((p) => (p.id === postId ? mapFeedPost(updated, language) : p)));
-      setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
-    } catch (error) {
-      setFeedError(error instanceof Error ? error.message : contactErrorMessage);
     }
   };
 
@@ -332,72 +292,39 @@ export default function FeedPage() {
     return isDe ? "Erfahrung" : "Experience";
   };
 
-  const visiblePosts = posts.filter((p) => (filterType === "ALL" ? true : p.postType === filterType));
+  const emergencyPosts = posts.filter((p) => p.isEmergency);
+  const visiblePosts = emergencyPosts.filter((p) =>
+    statusFilter === "ALL" ? true : p.status === statusFilter
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 pt-28 pb-20">
       <Container className="max-w-3xl">
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-bold mb-4">
-            <Rss className="w-4 h-4" />
-            <span>{isDe ? "Live Community Feed" : "Live Community Feed"}</span>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold mb-4">
+            <AlertTriangle className="w-4 h-4" />
+            <span>{isDe ? "Notfall-Kategorie" : "Emergency Category"}</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-3">
-            {isDe ? "Nachbarschafts-Feed" : "Neighborhood Feed"}
+            {isDe ? "Notfall" : "Emergency"}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             {isDe
-              ? "Teilen Sie Ihre Erfahrungen, fragen Sie die Community oder melden Sie einen Notfall."
-              : "Share your experiences, ask the community, or report an emergency."}
+              ? "Melden Sie einen dringenden Notfall – geprüfte Fachkräfte in Ihrer Nähe können direkt ein Angebot senden."
+              : "Report an urgent emergency — verified nearby specialists can respond with an offer directly."}
           </p>
         </div>
 
-        {/* Composer */}
-        <div
-          className={cn(
-            "bg-white rounded-3xl p-6 shadow-sm mb-8 transition-all",
-            isEmergency ? "border-2 border-red-500 ring-4 ring-red-100" : "border border-slate-200/80"
-          )}
-        >
-          <div className="flex items-start gap-3 mb-4">
+        {/* Emergency Composer */}
+        <div className="bg-white rounded-3xl p-6 shadow-sm mb-8 transition-all border-2 border-red-500 ring-4 ring-red-100">
+          <div className="flex items-center gap-3 mb-4">
             <div className="shrink-0">
               <AuthorAvatar name={myName} avatarUrl={myAvatar} size="md" />
             </div>
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-              {(["EXPERIENCE", "QUESTION", "NOTE"] as const).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => {
-                    setPostType(kind);
-                    setIsEmergency(false);
-                  }}
-                  className={cn(
-                    "px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border",
-                    !isEmergency && postType === kind
-                      ? "bg-slate-900 text-white border-slate-900"
-                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                  )}
-                >
-                  {postKindLabel(kind)}
-                </button>
-              ))}
-
-              {/* Emergency toggle: same pill row, left-aligned with the tabs */}
-              <button
-                type="button"
-                onClick={() => setIsEmergency((v) => !v)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border",
-                  isEmergency
-                    ? "bg-red-600 text-white border-red-600 shadow-md shadow-red-200"
-                    : "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
-                )}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>{isDe ? "Notfall melden" : "Report Emergency"}</span>
-              </button>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-red-600 text-white border border-red-600 shadow-sm shadow-red-200">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{isDe ? "Notfall melden" : "Report Emergency"}</span>
             </div>
           </div>
 
@@ -406,75 +333,62 @@ export default function FeedPage() {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={isDe ? "Titel eingeben..." : "Enter title..."}
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+              placeholder={isDe ? "Notfall-Titel eingeben (z.B. Rohrbruch, Stromausfall)..." : "Enter emergency title (e.g. burst pipe, power outage)..."}
+              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-200"
             />
             <textarea
               rows={3}
               value={newPost}
               onChange={(e) => setNewPost(e.target.value)}
               placeholder={
-                isEmergency
-                  ? isDe
-                    ? "Beschreiben Sie den Notfall (z.B. Rohrbruch, Stromausfall)..."
-                    : "Describe the emergency (e.g., burst pipe, power outage)..."
-                  : isDe
-                    ? "Erfahrung, Frage oder Anmerkung teilen (keine E-Mail, Telefonnummern oder Links)..."
-                    : "Share experience, question, or note (no emails, phone numbers, or links)..."
+                isDe
+                  ? "Beschreiben Sie den Notfall (z.B. Rohrbruch, Stromausfall, Heizungsausfall)..."
+                  : "Describe the emergency (e.g., burst pipe, power outage, heating failure)..."
               }
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-200 resize-none"
             />
 
-            {isEmergency && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-red-50/70 border border-red-200">
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="px-3 py-2.5 rounded-xl bg-white border border-red-200 text-xs font-bold text-slate-700"
-                >
-                  <option value="">{isDe ? "Fachgebiet wählen..." : "Select specialty..."}</option>
-                  {MAIN_CATEGORIES.flatMap((cat) =>
-                    cat.specializations.map((spec) => (
-                      <option key={spec.id} value={isDe ? spec.nameDe : spec.nameEn}>
-                        {isDe ? `${cat.nameDe} – ${spec.nameDe}` : `${cat.nameEn} – ${spec.nameEn}`}
-                      </option>
-                    ))
-                  )}
-                </select>
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder={isDe ? "PLZ & Ort (z.B. 8001 Zürich)" : "ZIP & City (e.g., 8001 Zurich)"}
-                  className="px-3 py-2.5 rounded-xl bg-white border border-red-200 text-xs font-bold text-slate-700"
-                />
-                <p className="sm:col-span-2 text-[11px] font-semibold text-red-700 flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                  {isDe
-                    ? "Fachkräfte in Ihrer Nähe werden benachrichtigt. Bei Annahme gilt 20% Notfall-Provision vom Stundensatz."
-                    : "Matching nearby specialists will be notified. 20% emergency commission applies upon acceptance."}
-                </p>
-              </div>
-            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-red-50/70 border border-red-200">
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="px-3 py-2.5 rounded-xl bg-white border border-red-200 text-xs font-bold text-slate-700"
+              >
+                <option value="">{isDe ? "Fachgebiet wählen..." : "Select specialty..."}</option>
+                {MAIN_CATEGORIES.flatMap((cat) =>
+                  cat.specializations.map((spec) => (
+                    <option key={spec.id} value={isDe ? spec.nameDe : spec.nameEn}>
+                      {isDe ? `${cat.nameDe} – ${spec.nameDe}` : `${cat.nameEn} – ${spec.nameEn}`}
+                    </option>
+                  ))
+                )}
+              </select>
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder={isDe ? "PLZ & Ort (z.B. 8001 Zürich)" : "ZIP & City (e.g., 8001 Zurich)"}
+                className="px-3 py-2.5 rounded-xl bg-white border border-red-200 text-xs font-bold text-slate-700"
+              />
+              <p className="sm:col-span-2 text-[11px] font-semibold text-red-700 flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                {isDe
+                  ? "Fachkräfte in Ihrer Nähe werden benachrichtigt. Bei Annahme gilt 20% Notfall-Provision vom Stundensatz."
+                  : "Matching nearby specialists will be notified. 20% emergency commission applies upon acceptance."}
+              </p>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="text-[11px] text-slate-400 font-medium">
                 {isDe
                   ? "Hinweis: E-Mail-Adressen, Telefonnummern & Links werden automatisch gesperrt."
                   : "Note: Emails, phone numbers & links are automatically blocked."}
-                {" "}
-                <a href="/feedback" className="text-primary font-bold underline">
-                  {isDe ? "Webseiten-Feedback hier senden" : "Send website feedback here"}
-                </a>
               </p>
               <button
                 type="button"
                 disabled={isPosting}
                 onClick={handleCreatePost}
-                className={cn(
-                  "inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-60",
-                  isEmergency ? "bg-red-600 hover:bg-red-700" : "bg-primary hover:bg-primary/90"
-                )}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-60 bg-red-600 hover:bg-red-700"
               >
                 <Send className="w-4 h-4" />
                 <span>
@@ -482,13 +396,9 @@ export default function FeedPage() {
                     ? isDe
                       ? "Wird gesendet..."
                       : "Posting..."
-                    : isEmergency
-                      ? isDe
-                        ? "Notfall veröffentlichen"
-                        : "Publish Emergency"
-                      : isDe
-                        ? "Veröffentlichen"
-                        : "Publish"}
+                    : isDe
+                      ? "Notfall veröffentlichen"
+                      : "Publish Emergency"}
                 </span>
               </button>
             </div>
@@ -496,29 +406,36 @@ export default function FeedPage() {
           </div>
         </div>
 
-        {/* Filter Bar */}
+        {/* Emergency Status Filter Bar */}
         <div className="flex flex-wrap items-center gap-2 mb-6">
-          {(["ALL", "EMERGENCY", "EXPERIENCE", "QUESTION", "NOTE"] as const).map((tab) => (
+          {(["ALL", "OPEN", "IN_PROGRESS"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
-              onClick={() => setFilterType(tab)}
+              onClick={() => setStatusFilter(tab)}
               className={cn(
                 "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border",
-                filterType === tab
-                  ? tab === "EMERGENCY"
-                    ? "bg-red-600 text-white border-red-600"
-                    : "bg-slate-900 text-white border-slate-900"
+                statusFilter === tab
+                  ? "bg-red-600 text-white border-red-600"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
               )}
             >
-              {tab === "ALL" ? (isDe ? "Alle Beiträge" : "All Posts") : postKindLabel(tab)}
+              {tab === "ALL"
+                ? isDe ? "Alle Notfälle" : "All Emergencies"
+                : tab === "OPEN"
+                  ? isDe ? "Offene Notfälle" : "Open Emergencies"
+                  : isDe ? "In Bearbeitung" : "In Progress"}
             </button>
           ))}
         </div>
 
-        {/* Feed List */}
+        {/* Emergency List */}
         <div className="space-y-6">
+          {visiblePosts.length === 0 && (
+            <div className="bg-white rounded-3xl border border-slate-200/80 p-10 text-center text-sm font-medium text-slate-500">
+              {isDe ? "Derzeit sind keine Notfälle in dieser Ansicht vorhanden." : "No emergency reports in this view yet."}
+            </div>
+          )}
           {visiblePosts.map((post) => {
             const isAuthor = Boolean(userId && post.authorId && userId === post.authorId);
             return (
@@ -693,18 +610,6 @@ export default function FeedPage() {
                 <div className="flex items-center gap-6 pt-3 border-t border-slate-100 text-xs font-bold text-slate-500">
                   <button
                     type="button"
-                    onClick={() => handleToggleLike(post.id)}
-                    className={cn("inline-flex items-center gap-1.5 cursor-pointer hover:text-red-500", post.isLiked && "text-red-500")}
-                  >
-                    <Heart className={cn("w-4 h-4", post.isLiked && "fill-current")} />
-                    <span>{post.likes}</span>
-                  </button>
-                  <span className="inline-flex items-center gap-1.5">
-                    <MessageCircle className="w-4 h-4" />
-                    <span>{post.comments}</span>
-                  </span>
-                  <button
-                    type="button"
                     onClick={() => {
                       navigator.clipboard?.writeText(window.location.href).catch(() => {});
                       setCopiedPostId(post.id);
@@ -715,35 +620,6 @@ export default function FeedPage() {
                     <Share2 className="w-4 h-4" />
                     <span>{copiedPostId === post.id ? (isDe ? "Kopiert" : "Copied") : (isDe ? "Teilen" : "Share")}</span>
                   </button>
-                </div>
-
-                {/* Comments */}
-                <div className="mt-4 pt-3 border-t border-slate-100 space-y-2.5">
-                  {post.commentItems.map((c) => (
-                    <div key={c.id} className="bg-slate-50 rounded-xl px-3.5 py-2.5 text-xs">
-                      <span className="font-bold text-slate-900">{c.authorName}: </span>
-                      <span className="text-slate-700">{c.text}</span>
-                    </div>
-                  ))}
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={commentDrafts[post.id] || ""}
-                      onChange={(e) => setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") handleAddComment(post.id);
-                      }}
-                      placeholder={isDe ? "Kommentar schreiben..." : "Write a comment..."}
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:outline-none focus:border-primary"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleAddComment(post.id)}
-                      className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      {isDe ? "Senden" : "Send"}
-                    </button>
-                  </div>
                 </div>
               </div>
             );
